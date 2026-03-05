@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Python: Teleop Hand and Arm (Sim + Record)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/teleop_hand_and_arm.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": [
+                "--arm=G1_29",
+                "--ee=dex1",
+                "--sim",
+                "--record"
+            ]
+        }
+    ]
+}

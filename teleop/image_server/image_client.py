@@ -38,6 +38,7 @@ class ImageClient:
         self.wrist_img_shape = wrist_img_shape
 
         self.tv_enable_shm = False
+        print(f'{tv_img_shape = }')
         if self.tv_img_shape is not None and tv_img_shm_name is not None:
             self.tv_image_shm = shared_memory.SharedMemory(name=tv_img_shm_name)
             self.tv_img_array = np.ndarray(tv_img_shape, dtype = np.uint8, buffer = self.tv_image_shm.buf)
@@ -48,6 +49,7 @@ class ImageClient:
             self.wrist_image_shm = shared_memory.SharedMemory(name=wrist_img_shm_name)
             self.wrist_img_array = np.ndarray(wrist_img_shape, dtype = np.uint8, buffer = self.wrist_image_shm.buf)
             self.wrist_enable_shm = True
+        # self.wrist_enable_shm = False  # 
 
         # Performance evaluation parameters
         self._enable_performance_eval = Unit_Test
@@ -123,7 +125,16 @@ class ImageClient:
             cv2.destroyAllWindows()
         logger_mp.info("Image client has been closed.")
 
-    
+    def scale_image(image, target_width=800):
+        """按目标宽度等比例缩放图像，保持宽高比不变"""
+        # 获取原图像宽高
+        height, width = image.shape[:2]
+        # 计算等比例缩放后的高度（避免图像拉伸）
+        target_height = int((target_width / width) * height)
+        # 缩放图像（INTER_LINEAR适合放大，INTER_AREA适合缩小，画质更优）
+        scaled_image = cv2.resize(image, (target_width, target_height), interpolation=cv2.INTER_LINEAR)
+        return scaled_image
+
     def receive_process(self):
         # Set up ZeroMQ context and socket
         self._context = zmq.Context()
@@ -137,6 +148,7 @@ class ImageClient:
                 # Receive message
                 message = self._socket.recv()
                 receive_time = time.time()
+                # print(f'{receive_time}')
 
                 if self._enable_performance_eval:
                     header_size = struct.calcsize('dI')
@@ -154,19 +166,36 @@ class ImageClient:
                 # Decode image
                 np_img = np.frombuffer(jpg_bytes, dtype=np.uint8)
                 current_image = cv2.imdecode(np_img, cv2.IMREAD_COLOR)
+                # print(f'[debug]:{current_image.shape}')
                 if current_image is None:
                     logger_mp.warning("[Image Client] Failed to decode image.")
                     continue
 
                 if self.tv_enable_shm:
+                    # print(np.array(current_image[:, :self.tv_img_shape[1]]).shape)
                     np.copyto(self.tv_img_array, np.array(current_image[:, :self.tv_img_shape[1]]))
+                    # print(f"2")
                 
                 if self.wrist_enable_shm:
                     np.copyto(self.wrist_img_array, np.array(current_image[:, -self.wrist_img_shape[1]:]))
                 
+                # if self._image_show:
+                #     height, width = current_image.shape[:2]
+                #     resized_image = cv2.resize(current_image, (width // 2, height // 2))
+                #     # print(f'{resized_image = }')
+                #     # resized_image = cv2.resize(current_image, (720, 1280))
+                #     cv2.namedWindow('Image Client Stream', cv2.WINDOW_NORMAL)
+                #     cv2.resizeWindow('Image Client Stream', 2160, 3840)
+                #     # scaled_image = self.scale_image(resized_image, target_width=800)
+                #     cv2.imshow('Image Client Stream', resized_image)
+                #     if cv2.waitKey(1) & 0xFF == ord('q'):
+                #         self.running = False
+
                 if self._image_show:
                     height, width = current_image.shape[:2]
                     resized_image = cv2.resize(current_image, (width // 2, height // 2))
+                    # print(f'{resized_image = }')
+                    # resized_image = cv2.resize(current_image, (720, 1280))
                     cv2.imshow('Image Client Stream', resized_image)
                     if cv2.waitKey(1) & 0xFF == ord('q'):
                         self.running = False
@@ -193,5 +222,5 @@ if __name__ == "__main__":
     # example2
     # Initialize the client with performance evaluation enabled
     # client = ImageClient(image_show = True, server_address='127.0.0.1', Unit_Test=True) # local test
-    client = ImageClient(image_show = True, server_address='192.168.123.164', Unit_Test=False) # deployment test
+    client = ImageClient(image_show = True, server_address='127.0.0.1', Unit_Test=False, port = 5555) # deployment test
     client.receive_process()

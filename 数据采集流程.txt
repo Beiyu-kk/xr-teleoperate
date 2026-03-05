@@ -1,0 +1,12 @@
+cd teleop
+# 连接g1
+ssh unitree@192.168.123.164
+密码：123
+# 启动相机和手s
+bash 1.sh --3cam
+# 启动遥操
+python teleop_hand_and_arm.py --ee=inspire1 --record --motion
+# 回到立正状态
+python robot_prepare_pose.py --arm G1_29 --motion --pose zero --ee inspire1
+# 回到双手抬起状态
+python robot_prepare_pose.py --arm G1_29 --motion --pose hands_up

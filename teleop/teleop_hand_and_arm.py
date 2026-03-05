@@ -55,7 +55,7 @@ listen_keyboard_thread.start()
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--task_dir', type = str, default = './utils/data', help = 'path to save data')
-    parser.add_argument('--frequency', type = float, default = 60.0, help = 'save data\'s frequency')
+    parser.add_argument('--frequency', type = float, default = 30.0, help = 'save data\'s frequency')  # 真实的数据采集帧率，设置为30帧
 
     # basic control parameters
     parser.add_argument('--xr-mode', type=str, choices=['hand', 'controller'], default='hand', help='Select XR device tracking source')
@@ -84,14 +84,14 @@ if __name__ == '__main__':
     else:
         img_config = {
             'fps': 30,
-            'head_camera_type': 'opencv',
-            'head_camera_image_shape': [480, 1280],  # Head camera resolution
-            'head_camera_id_numbers': [0],
-            'wrist_camera_type': 'opencv',
+            'head_camera_type': 'realsense',
+            'head_camera_image_shape': [480, 640],  # Head camera resolution, 修改为720
+            'head_camera_id_numbers': [339522300611],
+            'wrist_camera_type': 'realsense',
             'wrist_camera_image_shape': [480, 640],  # Wrist camera resolution
-            'wrist_camera_id_numbers': [2, 4],
+            'wrist_camera_id_numbers': [352122270885, 427622271823], # d405
+            # 'wrist_camera_id_numbers': [341222300428, 248622303281], # d455 先左后右
         }
-
 
     ASPECT_RATIO_THRESHOLD = 2.0 # If the aspect ratio exceeds this value, it is considered binocular
     if len(img_config['head_camera_id_numbers']) > 1 or (img_config['head_camera_image_shape'][1] / img_config['head_camera_image_shape'][0] > ASPECT_RATIO_THRESHOLD):
@@ -210,6 +210,8 @@ if __name__ == '__main__':
 
             if not args.headless:
                 tv_resized_image = cv2.resize(tv_img_array, (tv_img_shape[1] // 2, tv_img_shape[0] // 2))
+                # cv2.namedWindow('Image Client Stream', cv2.WINDOW_NORMAL)
+                # cv2.resizeWindow('Image Client Stream', 2160, 3840)
                 cv2.imshow("record image", tv_resized_image)
                 key = cv2.waitKey(1) & 0xFF
                 if key == ord('q'):
